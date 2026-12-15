@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VibeStream Social</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #09090b;
+            color: #fafafa;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Hide scrollbars cleanly */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* TikTok-style Vertical Snap Scroll */
+        .reels-container {
+            scroll-snap-type: y mandatory;
+            overflow-y: scroll;
+            height: calc(100vh - 122px);
+        }
+
+        .reel-slide {
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
+            height: calc(100vh - 122px);
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-12px) scale(1.04); }
+        }
+
+        @keyframes spinDisc {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes heartBurst {
+            0% { transform: scale(0.2); opacity: 0; }
+            40% { transform: scale(1.3); opacity: 1; }
+            70% { transform: scale(0.95); opacity: 1; }
+            100% { transform: scale(1.1); opacity: 0; }
+        }
+
+        .animate-float {
+            animation: floatSlow 5s ease-in-out infinite;
+        }
+
+        .animate-disc {
+            animation: spinDisc 6s linear infinite;
+        }
+
+        .heart-burst {
+            animation: heartBurst 0.85s ease-out forwards;
+        }
+
+        .story-ring {
+            background: linear-gradient(45deg, #00f3ff, #9d00ff, #ff007f);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex justify-center bg-black">
+
+    <!-- Mobile-First App Shell -->
+    <div class="w-full max-w-md min-h-screen bg-zinc-900/95 border-x border-zinc-800 flex flex-col justify-between relative shadow-2xl">
+
+        <!-- TOP APP HEADER -->
+        <header class="sticky top-0 z-30 bg-zinc-900/95 backdrop-blur-md border-b border-zinc-800 px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2 cursor-pointer" onclick="switchTab('feed')">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-cyan-400 via-purple-500 to-pink-500 flex items-center justify-center shadow-md">
+                    <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 2L14.8 8.5L22 9.3L16.5 14L18.2 21L12 17.3L5.8 21L7.5 14L2 9.3L9.2 8.5L12 2Z"/>
+                    </svg>
+                </div>
+                <span class="font-extrabold text-lg tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white to-zinc-400">
+                    VibeStream
+                </span>
+            </div>
+
+            <!-- Mode Switcher Pill (Social Feed vs Reels) -->
+            <div class="flex bg-zinc-800/90 p-1 rounded-full border border-zinc-700/60 text-xs font-semibold">
+                <button id="top-tab-feed" onclick="switchTab('feed')" class="px-3 py-1 rounded-full bg-zinc-700 text-white transition cursor-pointer">
+                    Social Feed
+                </button>
+                <button id="top-tab-reels" onclick="switchTab('reels')" class="px-3 py-1 rounded-full text-zinc-400 hover:text-white transition cursor-pointer">
+                    Reels ▶
+                </button>
+            </div>
+
+            <!-- Owner Admin Shield & Notification Bell -->
+            <div class="flex items-center gap-1.5">
+                <button onclick="openAdminGate()" class="p-2 rounded-full bg-zinc-800/70 hover:bg-zinc-800 text-amber-400 transition cursor-pointer" title="Owner Admin Dashboard">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                </button>
+                <button onclick="showToast('No new notifications right now!')" class="relative p-2 rounded-full bg-zinc-800/70 hover:bg-zinc-800 text-zinc-300 transition cursor-pointer" title="Notifications">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                    </svg>
+                    <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-pink-500"></span>
+                </button>
+            </div>
+        </header>
+
+        <!-- GLOBAL OWNER ANNOUNCEMENT BANNER -->
+        <div id="global-announcement-bar" class="hidden bg-gradient-to-r from-amber-500/20 via-pink-500/20 to-purple-500/20 border-b border-amber-500/30 px-4 py-2 text-xs text-amber-200 flex items-center justify-between gap-2">
+            <span id="global-announcement-text" class="font-medium truncate">📢 Welcome to VibeStream Official!</span>
+            <button onclick="document.getElementById('global-announcement-bar').classList.add('hidden')" class="text-amber-300 hover:text-white font-bold cursor-pointer">&times;</button>
+        </div>
+
+        <!-- MAIN CONTENT VIEWS -->
+        <main class="flex-grow pb-16">
+
+            <!-- ==========================================
+                 VIEW 1: FACEBOOK-STYLE COMMUNITY FEED
+                 ========================================== -->
+            <section id="view-feed" class="space-y-4">
+                
+                <!-- Stories Carousel -->
+                <div class="pt-3 px-4">
+                    <div class="flex gap-3 overflow-x-auto no-scrollbar pb-1" id="stories-list">
+                        <!-- Add Story Card -->
+                        <div onclick="openCreateModal('story')" class="flex-shrink-0 flex flex-col items-center gap-1.5 cursor-pointer group">
+                            <div class="w-16 h-16 rounded-2xl bg-zinc-800 border-2 border-dashed border-zinc-600 group-hover:border-cyan-400 flex items-center justify-center relative transition">
+                                <span class="text-2xl text-cyan-400 font-bold">+</span>
+                            </div>
+                            <span class="text-[11px] text-zinc-400 font-medium">Your Story</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick "What's on your mind?" Composer Box (Facebook Style) -->
+                <div class="px-4">
+                    <div class="bg-zinc-800/60 border border-zinc-700/60 rounded-2xl p-3.5 space-y-3">
+                        <div onclick="openCreateModal('post')" class="flex items-center gap-3 cursor-pointer">
+                            <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center font-bold text-sm text-white flex-shrink-0">
+                                ME
+                            </div>
+                            <div class="flex-grow bg-zinc-900/90 hover:bg-zinc-900 border border-zinc-700/60 rounded-full px-4 py-2 text-sm text-zinc-400 transition">
+                                What's on your mind, Creator?
+                            </div>
+                        </div>
+
+                        <!-- Facebook-Style Quick Action Bar -->
+                        <div class="grid grid-cols-3 gap-1 pt-2.5 border-t border-zinc-700/50 text-xs font-semibold">
+                            <button onclick="openCreateModal('reel')" class="flex items-center justify-center gap-1.5 py-1.5 rounded-xl hover:bg-zinc-700/50 text-rose-400 transition cursor-pointer">
+                                <span>📹</span>
+                                <span>Live / Reel</span>
+                            </button>
+                            <button onclick="openCreateModal('post')" class="flex items-center justify-center gap-1.5 py-1.5 rounded-xl hover:bg-zinc-700/50 text-emerald-400 transition cursor-pointer">
+                                <span>🖼️</span>
+                                <span>Photo / Card</span>
+                            </button>
+                            <button onclick="openFeelingPost()" class="flex items-center justify-center gap-1.5 py-1.5 rounded-xl hover:bg-zinc-700/50 text-amber-400 transition cursor-pointer">
+                                <span>😊</span>
+                                <span>Feeling</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- People You May Know -->
+                <div class="px-4">
+                    <div class="bg-zinc-800/35 border border-zinc-800 rounded-2xl p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-zinc-300">People You May Know</span>
+                            <span class="text-[11px] text-cyan-400 font-semibold">Suggestions</span>
+                        </div>
+                        <div id="friends-suggestions" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+                            <!-- Friend cards injected by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Social Posts Stream -->
+                <div id="social-feed-list" class="px-4 space-y-4 pb-4">
+                    <!-- Posts dynamically rendered here -->
+                </div>
+            </section>
+
+            <!-- ==========================================
+                 VIEW 2: TIKTOK-STYLE VERTICAL REELS FEED
+                 ========================================== -->
+            <section id="view-reels" class="hidden">
+                <div id="reels-container" class="reels-container no-scrollbar bg-black">
+                    <!-- Vertical full-screen reels dynamically rendered here -->
+                </div>
+            </section>
+
+            <!-- ==========================================
+                 VIEW 3: USER PROFILE
+                 ========================================== -->
+            <section id="view-profile" class="hidden px-4 pt-5 space-y-6">
+                <div class="bg-zinc-800/50 border border-zinc-800 rounded-3xl p-6 text-center relative">
+                    <div class="w-20 h-20 mx-auto rounded-full bg-gradient-to-tr from-pink-500 via-purple-500 to-cyan-400 p-1 mb-3 shadow-lg">
+                        <div class="w-full h-full rounded-full bg-zinc-900 flex items-center justify-center text-2xl font-extrabold text-white">
+                            ME
+                        </div>
+                    </div>
+                    <h2 class="text-xl font-bold text-white">@CreatorVibes</h2>
+                    <p class="text-xs text-zinc-400 mt-1">Building cool apps, gaming & sharing daily moments 🚀</p>
+
+                    <div class="grid grid-cols-3 gap-2 mt-5 pt-4 border-t border-zinc-800">
+                        <div>
+                            <div id="profile-posts-count" class="text-lg font-extrabold text-white">1</div>
+                            <div class="text-[11px] text-zinc-400 uppercase tracking-wider">Posts</div>
+                        </div>
+                        <div>
+                            <div class="text-lg font-extrabold text-white">12.4K</div>
+                            <div class="text-[11px] text-zinc-400 uppercase tracking-wider">Followers</div>
+                        </div>
+                        <div>
+                            <div id="profile-likes-count" class="text-lg font-extrabold text-pink-400">842</div>
+                            <div class="text-[11px] text-zinc-400 uppercase tracking-wider">Likes</div>
+                        </div>
+                    </div>
+
+                    <button onclick="openCreateModal('post')" class="mt-5 w-full py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 hover:opacity-95 font-semibold text-sm text-white shadow-md transition cursor-pointer">
+                        + Create New Post or Reel
+                    </button>
+                </div>
+
+                <div>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-3">Your Published Posts</h3>
+                    <div id="profile-posts-grid" class="grid grid-cols-2 gap-3">
+                        <!-- User posts grid rendered here -->
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- BOTTOM NAVIGATION BAR -->
+        <nav class="fixed bottom-0 w-full max-w-md bg-zinc-950/95 backdrop-blur-md border-t border-zinc-800 px-6 py-2 flex items-center justify-between z-30">
+            <button onclick="switchTab('feed')" id="nav-feed" class="flex flex-col items-center gap-1 text-white cursor-pointer">
+                <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                </svg>
+                <span class="text-[10px] font-semibold">Home</span>
+            </button>
+
+            <button onclick="switchTab('reels')" id="nav-reels" class="flex flex-col items-center gap-1 text-zinc-500 hover:text-zinc-300 cursor-pointer">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span class="text-[10px] font-semibold">Reels</span>
+            </button>
+
+            <!-- Center Create (+) Button -->
+            <button onclick="openCreateModal('post')" class="w-12 h-9 rounded-xl bg-gradient-to-r from-cyan-400 via-purple-500 to-pink-500 p-[2px] shadow-lg active:scale-95 transition cursor-pointer">
+                <div class="w-full h-full bg-zinc-900 rounded-[10px] flex items-center justify-center text-white font-bold text-xl">
+                    +
+                </div>
+            </button>
+
+            <button onclick="showToast('Direct Messages coming soon!')" class="flex flex-col items-center gap-1 text-zinc-500 hover:text-zinc-300 cursor-pointer">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                </svg>
+                <span class="text-[10px] font-semibold">Inbox</span>
+            </button>
+
+            <button onclick="switchTab('profile')" id="nav-profile" class="flex flex-col items-center gap-1 text-zinc-500 hover:text-zinc-300 cursor-pointer">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+                <span class="text-[10px] font-semibold">Profile</span>
+            </button>
+        </nav>
+
+        <!-- ==========================================
+             MODAL 1: CREATE POST / REEL COMPOSER
+             ========================================== -->
+        <div id="create-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+            <div class="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-3xl p-5 space-y-4 shadow-2xl">
+                <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                    <h3 class="font-bold text-base text-white">Create New Post</h3>
+                    <button onclick="closeCreateModal()" class="text-zinc-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 bg-zinc-800 p-1 rounded-xl text-xs font-semibold">
+                    <button id="type-post-btn" onclick="setComposerType('post')" class="py-2 rounded-lg bg-zinc-700 text-white cursor-pointer">
+                        Social Post
+                    </button>
+                    <button id="type-reel-btn" onclick="setComposerType('reel')" class="py-2 rounded-lg text-zinc-400 cursor-pointer">
+                        Short Reel Video
+                    </button>
+                </div>
+
+                <textarea id="post-caption-input" rows="3" placeholder="Write something awesome, add #hashtags..." class="w-full bg-zinc-800/80 border border-zinc-700 rounded-2xl p-3.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-400"></textarea>
+
+                <div>
+                    <label class="text-xs text-zinc-400 font-medium block mb-2">Choose Visual Backdrop Theme:</label>
+                    <div class="grid grid-cols-4 gap-2" id="theme-picker">
+                        <button type="button" onclick="selectTheme(0)" class="theme-opt h-10 rounded-xl bg-gradient-to-br from-pink-600 to-purple-800 ring-2 ring-white cursor-pointer"></button>
+                        <button type="button" onclick="selectTheme(1)" class="theme-opt h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-800 cursor-pointer"></button>
+                        <button type="button" onclick="selectTheme(2)" class="theme-opt h-10 rounded-xl bg-gradient-to-br from-amber-500 to-rose-700 cursor-pointer"></button>
+                        <button type="button" onclick="selectTheme(3)" class="theme-opt h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-900 cursor-pointer"></button>
+                    </div>
+                </div>
+
+                <button onclick="publishPost()" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-pink-500 font-bold text-sm text-white shadow-lg hover:opacity-95 transition cursor-pointer">
+                    Publish Now
+                </button>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             MODAL 2: COMMENTS DRAWER
+             ========================================== -->
+        <div id="comments-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end justify-center">
+            <div class="w-full max-w-md bg-zinc-900 border-t border-zinc-800 rounded-t-3xl p-5 flex flex-col max-h-[75vh]">
+                <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+                    <span id="comments-count-header" class="font-bold text-sm text-white">Comments</span>
+                    <button onclick="closeComments()" class="text-zinc-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+                </div>
+
+                <div id="comments-list" class="flex-grow overflow-y-auto py-4 space-y-3.5 no-scrollbar"></div>
+
+                <div class="pt-3 border-t border-zinc-800 flex items-center gap-2">
+                    <input id="new-comment-input" type="text" placeholder="Add a friendly comment..." class="flex-grow bg-zinc-800 border border-zinc-700 rounded-full px-4 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-pink-500" onkeydown="if(event.key==='Enter') submitComment()">
+                    <button onclick="submitComment()" class="px-4 py-2 rounded-full bg-pink-500 hover:bg-pink-600 text-white font-semibold text-xs cursor-pointer">
+                        Send
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             MODAL 3: STORY VIEWER
+             ========================================== -->
+        <div id="story-modal" onclick="closeStoryModal()" class="hidden fixed inset-0 z-50 bg-black flex items-center justify-center p-4">
+            <div id="story-card-content" class="w-full max-w-md h-[80vh] rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden shadow-2xl">
+                <div class="w-full h-1 bg-white/30 rounded-full overflow-hidden">
+                    <div class="h-full bg-white w-full"></div>
+                </div>
+                <div class="flex items-center justify-between mt-3">
+                    <div class="flex items-center gap-2.5">
+                        <div id="story-avatar" class="w-9 h-9 rounded-full bg-black/40 flex items-center justify-center font-bold text-xs text-white"></div>
+                        <span id="story-username" class="font-bold text-sm text-white drop-shadow"></span>
+                    </div>
+                    <span class="text-white/80 text-xl font-bold">&times;</span>
+                </div>
+                <div class="my-auto text-center px-4">
+                    <div id="story-emoji" class="text-6xl mb-4 animate-float">🔥</div>
+                    <p id="story-text" class="text-xl font-extrabold text-white drop-shadow-md"></p>
+                </div>
+                <div class="text-center text-xs text-white/75">Tap anywhere to close story</div>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             MODAL 4: OWNER PASSWORD LOGIN GATE
+             ========================================== -->
+        <div id="admin-login-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="w-full max-w-sm bg-zinc-900 border border-amber-500/30 rounded-3xl p-6 space-y-4 shadow-2xl text-center">
+                <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-2xl">
+                    🛡️
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg text-white">Owner Access</h3>
+                    <p class="text-xs text-zinc-400 mt-1">Enter your secret Admin PIN to unlock the control panel. (Default PIN: <span class="text-amber-400 font-bold">1234</span>)</p>
+                </div>
+                <input id="admin-pin-input" type="password" maxlength="12" placeholder="Enter Owner PIN..." class="w-full text-center tracking-widest text-lg font-bold bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3 text-white focus:outline-none focus:border-amber-400" onkeydown="if(event.key==='Enter') verifyAdminPin()">
+                <div class="flex gap-2">
+                    <button onclick="closeAdminLogin()" class="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold cursor-pointer">
+                        Cancel
+                    </button>
+                    <button onclick="verifyAdminPin()" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-zinc-950 font-bold text-xs shadow-lg cursor-pointer">
+                        Unlock Dashboard
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             MODAL 5: FULL OWNER / ADMIN DASHBOARD
+             ========================================== -->
+        <div id="admin-dashboard-modal" class="hidden fixed inset-0 z-50 bg-zinc-950/95 backdrop-blur-md flex justify-center overflow-y-auto">
+            <div class="w-full max-w-md bg-zinc-900 min-h-screen border-x border-zinc-800 p-5 space-y-5 flex flex-col">
+                
+                <div class="flex items-center justify-between border-b border-zinc-800 pb-3.5">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-xl">🛡️</span>
+                        <div>
+                            <h2 class="font-extrabold text-base text-amber-400">Owner Control Panel</h2>
+                            <p class="text-[11px] text-zinc-400">VibeStream Live Moderation & Settings</p>
+                        </div>
+                    </div>
+                    <button onclick="closeAdminDashboard()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 cursor-pointer">
+                        Exit Admin
+                    </button>
+                </div>
+
+                <!-- Live App Analytics Cards -->
+                <div class="grid grid-cols-3 gap-2.5 text-center">
+                    <div class="bg-zinc-800/70 border border-zinc-700/60 rounded-2xl p-3">
+                        <div id="admin-stat-posts" class="text-lg font-extrabold text-white">0</div>
+                        <div class="text-[10px] text-zinc-400 uppercase">Total Posts</div>
+                    </div>
+                    <div class="bg-zinc-800/70 border border-zinc-700/60 rounded-2xl p-3">
+                        <div id="admin-stat-likes" class="text-lg font-extrabold text-pink-400">0</div>
+                        <div class="text-[10px] text-zinc-400 uppercase">Total Likes</div>
+                    </div>
+                    <div class="bg-zinc-800/70 border border-zinc-700/60 rounded-2xl p-3">
+                        <div id="admin-stat-comments" class="text-lg font-extrabold text-cyan-400">0</div>
+                        <div class="text-[10px] text-zinc-400 uppercase">Comments</div>
+                    </div>
+                </div>
+
+                <!-- Broadcast Global Banner Tool -->
+                <div class="bg-zinc-800/50 border border-zinc-800 rounded-2xl p-4 space-y-2.5">
+                    <label class="text-xs font-bold text-amber-300 block">📢 Broadcast Top Banner Announcement</label>
+                    <div class="flex gap-2">
+                        <input id="admin-banner-input" type="text" placeholder="Type alert for all users..." class="flex-grow bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400">
+                        <button onclick="publishAdminBanner()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs cursor-pointer">
+                            Send
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Content Moderation List -->
+                <div class="space-y-2.5 flex-grow">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Manage & Moderate Posts</h3>
+                        <span class="text-[11px] text-zinc-500">Pin or Remove</span>
+                    </div>
+                    <div id="admin-posts-list" class="space-y-2.5 max-h-64 overflow-y-auto no-scrollbar"></div>
+                </div>
+
+                <!-- Change Owner Password Section -->
+                <div class="bg-zinc-800/50 border border-zinc-800 rounded-2xl p-4 space-y-2.5">
+                    <label class="text-xs font-bold text-zinc-300 block">🔑 Change Owner Admin PIN</label>
+                    <div class="flex gap-2">
+                        <input id="new-admin-pin-input" type="password" maxlength="12" placeholder="New PIN (e.g. 9876)" class="flex-grow bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400">
+                        <button onclick="updateAdminPin()" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-bold text-xs cursor-pointer">
+                            Update PIN
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Toast Notification Banner -->
+        <div id="toast-banner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-zinc-800 text-white text-xs font-semibold px-4 py-2.5 rounded-full border border-zinc-700 shadow-xl">
+            Action completed!
+        </div>
+
+    </div>
+
+    <script>
+        /**
+         * ==========================================
+         * DATA & STATE INITIALIZATION
+         * ==========================================
+         */
+        const gradients = [
+            "from-pink-600 via-purple-700 to-indigo-900",
+            "from-cyan-500 via-blue-700 to-slate-900",
+            "from-amber-500 via-orange-600 to-rose-900",
+            "from-emerald-500 via-teal-700 to-cyan-950"
+        ];
+
+        const storiesData = [
+            { name: "Zara.dev", initials: "ZD", gradient: gradients[0], emoji: "💻", text: "Late night coding session in Lagos! 🚀" },
+            { name: "KofiBeats", initials: "KB", gradient: gradients[2], emoji: "🎧", text: "New Afrobeats synth loop dropping tonight!" },
+            { name: "AmaraArt", initials: "AA", gradient: gradients[1], emoji: "🎨", text: "Digital neon portrait finished ✨" },
+            { name: "TobiPlays", initials: "TP", gradient: gradients[3], emoji: "🎮", text: "Just hit high score on Neon Arcade!" }
+        ];
+
+        const friendSuggestionsData = [
+            { id: 101, name: "Chidi Tech", mutual: "12 mutual friends", initials: "CT", gradient: gradients[1], added: false },
+            { id: 102, name: "Ngozi Design", mutual: "8 mutual friends", initials: "ND", gradient: gradients[0], added: false },
+            { id: 103, name: "Emeka Builds", mutual: "5 mutual friends", initials: "EB", gradient: gradients[3], added: false }
+        ];
+
+        let postsData = [
+            {
+                id: 1,
+                user: "KofiBeats",
+                handle: "@kofibeats",
+                avatar: "KB",
+                time: "18m ago",
+                privacy: "🌐 Public",
+                feeling: "feeling inspired 🎶",
+                type: "reel",
+                caption: "When the bass drops at 2AM in the studio 🔥🎶 #AfroTech #MusicProducer #VibeStream",
+                music: "Original Sound - KofiBeats Studio Mix",
+                gradient: gradients[0],
+                emoji: "🎹",
+                likes: 1240,
+                reaction: null,
+                liked: false,
+                shares: 84,
+                isMine: false,
+                pinned: false,
+                comments: [
+                    { user: "Zara.dev", text: "That synth transition is unreal! 🔥" },
+                    { user: "TobiPlays", text: "Need this track on Spotify ASAP!" }
+                ]
+            },
+            {
+                id: 2,
+                user: "Zara.dev",
+                handle: "@zaracodes",
+                avatar: "ZD",
+                time: "1h ago",
+                privacy: "👥 Friends",
+                feeling: "celebrating a launch 🚀",
+                type: "post",
+                caption: "Just launched my first mobile web app! Combining Facebook-style community updates and short reels in one clean interface. What feature should I build next? 💡📱",
+                music: "Chill Lo-Fi Coding Beats",
+                gradient: gradients[1],
+                emoji: "🚀",
+                likes: 438,
+                reaction: "👍",
+                liked: true,
+                shares: 31,
+                isMine: true,
+                pinned: false,
+                comments: [
+                    { user: "AmaraArt", text: "Love the dark mode colors!" }
+                ]
+            },
+            {
+                id: 3,
+                user: "AmaraArt",
+                handle: "@amara_creates",
+                avatar: "AA",
+                time: "3h ago",
+                privacy: "🌐 Public",
+                feeling: "feeling creative 🎨",
+                type: "reel",
+                caption: "30-second digital painting speedrun! Double tap if you love cyberpunk aesthetics ✨🎨 #DigitalArt #Cyberpunk",
+                music: "Neon Nights - Synthwave Radio",
+                gradient: gradients[2],
+                emoji: "🌆",
+                likes: 2890,
+                reaction: null,
+                liked: false,
+                shares: 215,
+                isMine: false,
+                pinned: false,
+                comments: [
+                    { user: "KofiBeats", text: "The lighting details are crazy good!" }
+                ]
+            }
+        ];
+
+        let activeCommentPostId = null;
+        let composerType = 'post';
+        let selectedThemeIdx = 0;
+
+        /**
+         * ==========================================
+         * NAVIGATION & TAB SWITCHING
+         * ==========================================
+         */
+        function switchTab(tab) {
+            document.getElementById('view-feed').classList.toggle('hidden', tab !== 'feed');
+            document.getElementById('view-reels').classList.toggle('hidden', tab !== 'reels');
+            document.getElementById('view-profile').classList.toggle('hidden', tab !== 'profile');
+
+            const topFeed = document.getElementById('top-tab-feed');
+            const topReels = document.getElementById('top-tab-reels');
+            if (tab === 'reels') {
+                topReels.className = "px-3 py-1 rounded-full bg-pink-600 text-white transition cursor-pointer";
+                topFeed.className = "px-3 py-1 rounded-full text-zinc-400 hover:text-white transition cursor-pointer";
+            } else {
+                topFeed.className = "px-3 py-1 rounded-full bg-zinc-700 text-white transition cursor-pointer";
+                topReels.className = "px-3 py-1 rounded-full text-zinc-400 hover:text-white transition cursor-pointer";
+            }
+
+            ['feed', 'reels', 'profile'].forEach(id => {
+                const navBtn = document.getElementById(`nav-${id}`);
+                if (navBtn) {
+                    navBtn.classList.toggle('text-white', id === tab);
+                    navBtn.classList.toggle('text-zinc-500', id !== tab);
+                }
+            });
+
+            if (tab === 'profile') renderProfile();
+        }
+
+        /**
+         * ==========================================
+         * RENDER STORIES, FEED & REELS
+         * ==========================================
+         */
+        function renderStories() {
+            const container = document.getElementById('stories-list');
+            const addBtn = container.firstElementChild;
+            container.innerHTML = '';
+            container.appendChild(addBtn);
+
+            storiesData.forEach((story, index) => {
+                const el = document.createElement('div');
+                el.className = "flex-shrink-0 flex flex-col items-center gap-1.5 cursor-pointer";
+                el.onclick = () => openStoryModal(index);
+                el.innerHTML = `
+                    <div class="w-16 h-16 rounded-2xl story-ring p-[2.5px]">
+                        <div class="w-full h-full rounded-[13px] bg-zinc-900 flex items-center justify-center font-bold text-sm text-white">
+                            ${story.initials}
+                        </div>
+                    </div>
+                    <span class="text-[11px] text-zinc-300 font-medium truncate w-16 text-center">${story.name}</span>
+                `;
+                container.appendChild(el);
+            });
+        }
+
+        function renderFeed() {
+            const feedList = document.getElementById('social-feed-list');
+            feedList.innerHTML = '';
+
+            postsData.forEach(post => {
+                const latestComment = post.comments.length > 0 ? post.comments[post.comments.length - 1] : null;
+                const activeEmoji = post.reaction || (post.liked ? '👍' : '🤍');
+                const activeLabel = post.reaction === '❤️' ? 'Love' : post.reaction === '😂' ? 'Haha' : post.reaction === '🔥' ? 'Fire' : post.liked ? 'Liked' : 'Like';
+
+                const card = document.createElement('article');
+                card.className = "bg-zinc-800/45 border border-zinc-800 rounded-3xl overflow-hidden shadow-lg";
+                card.innerHTML = `
+                    <!-- Post Header -->
+                    <div class="p-4 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-gradient-to-tr ${post.gradient} flex items-center justify-center font-bold text-xs text-white shadow">
+                                ${post.avatar}
+                            </div>
+                            <div>
+                                <div class="flex flex-wrap items-center gap-1 text-sm">
+                                    <h4 class="font-bold text-white">${post.user}</h4>
+                                    <span class="text-cyan-400 text-xs">✔</span>
+                                    ${post.pinned ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold">📌 Pinned</span>` : ''}
+                                    ${post.feeling ? `<span class="text-xs text-zinc-400 font-normal">is ${post.feeling}</span>` : ''}
+                                </div>
+                                <p class="text-[11px] text-zinc-400">${post.time} • ${post.privacy || '🌐 Public'}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Post Text Caption -->
+                    <div class="px-4 pb-3">
+                        <p class="text-sm text-zinc-100 leading-relaxed">${escapeHTML(post.caption)}</p>
+                    </div>
+
+                    <!-- Visual Media Card -->
+                    <div ondblclick="doubleTapLike(${post.id}, this)" class="relative mx-4 h-56 rounded-2xl bg-gradient-to-br ${post.gradient} flex flex-col items-center justify-center p-6 text-center cursor-pointer overflow-hidden select-none">
+                        <div class="text-6xl mb-2 animate-float drop-shadow-lg">${post.emoji}</div>
+                        <span class="px-3 py-1 rounded-full bg-black/35 backdrop-blur-xs text-[11px] font-medium text-white/90">
+                            ♫ ${post.music}
+                        </span>
+                        <div class="heart-overlay pointer-events-none absolute inset-0 flex items-center justify-center"></div>
+                    </div>
+
+                    <!-- Reaction & Comment Summary Strip -->
+                    <div class="px-4 pt-3 pb-2 flex items-center justify-between text-xs text-zinc-400 border-b border-zinc-800/80">
+                        <div class="flex items-center gap-1.5">
+                            <span class="inline-flex -space-x-1 text-sm">
+                                <span>👍</span><span>❤️</span><span>🔥</span>
+                            </span>
+                            <span class="font-medium text-zinc-300">${formatNumber(post.likes)}</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <button onclick="openComments(${post.id})" class="hover:underline cursor-pointer">${post.comments.length} Comments</button>
+                            <span>${post.shares} Shares</span>
+                        </div>
+                    </div>
+
+                    <!-- Quick Multi-Reaction Picker Row -->
+                    <div class="px-4 pt-2 flex items-center justify-between gap-1">
+                        <div class="flex items-center gap-1 bg-zinc-900/70 px-2 py-1 rounded-full border border-zinc-800">
+                            <button onclick="setReaction(${post.id}, '👍')" class="hover:scale-125 transition text-sm px-1 cursor-pointer" title="Like">👍</button>
+                            <button onclick="setReaction(${post.id}, '❤️')" class="hover:scale-125 transition text-sm px-1 cursor-pointer" title="Love">❤️</button>
+                            <button onclick="setReaction(${post.id}, '😂')" class="hover:scale-125 transition text-sm px-1 cursor-pointer" title="Haha">😂</button>
+                            <button onclick="setReaction(${post.id}, '🔥')" class="hover:scale-125 transition text-sm px-1 cursor-pointer" title="Fire">🔥</button>
+                        </div>
+
+                        <div class="flex items-center gap-2 text-xs font-semibold">
+                            <button onclick="toggleLike(${post.id})" class="px-2.5 py-1.5 rounded-xl hover:bg-zinc-800 flex items-center gap-1 ${post.liked ? 'text-cyan-400' : 'text-zinc-300'} transition cursor-pointer">
+                                <span>${activeEmoji}</span>
+                                <span>${activeLabel}</span>
+                            </button>
+                            <button onclick="openComments(${post.id})" class="px-2.5 py-1.5 rounded-xl hover:bg-zinc-800 flex items-center gap-1 text-zinc-300 transition cursor-pointer">
+                                <span>💬</span>
+                                <span>Comment</span>
+                            </button>
+                            <button onclick="sharePost(${post.id})" class="px-2.5 py-1.5 rounded-xl hover:bg-zinc-800 flex items-center gap-1 text-zinc-300 transition cursor-pointer">
+                                <span>↗️</span>
+                                <span>Share</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Inline Comment Preview & Quick Reply Box -->
+                    <div class="p-4 pt-2.5 space-y-2.5">
+                        ${latestComment ? `
+                            <div onclick="openComments(${post.id})" class="bg-zinc-900/75 rounded-2xl px-3 py-2 text-xs cursor-pointer hover:bg-zinc-900 transition">
+                                <span class="font-bold text-white">${escapeHTML(latestComment.user)}</span>
+                                <span class="text-zinc-300 ml-1.5">${escapeHTML(latestComment.text)}</span>
+                            </div>
+                        ` : ''}
+                        <div class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-full bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center font-bold text-[10px] text-white flex-shrink-0">
+                                ME
+                            </div>
+                            <input type="text" placeholder="Write a comment..." class="flex-grow bg-zinc-900/90 border border-zinc-700/70 rounded-full px-3.5 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-400" onkeydown="if(event.key==='Enter') submitInlineComment(${post.id}, this)">
+                        </div>
+                    </div>
+                `;
+                feedList.appendChild(card);
+            });
+        }
+
+        function renderFriendSuggestions() {
+            const container = document.getElementById('friends-suggestions');
+            if (!container) return;
+            container.innerHTML = '';
+
+            friendSuggestionsData.forEach(friend => {
+                const card = document.createElement('div');
+                card.className = "flex-shrink-0 w-36 bg-zinc-900/90 border border-zinc-800 rounded-2xl p-3 flex flex-col items-center text-center gap-1.5";
+                card.innerHTML = `
+                    <div class="w-11 h-11 rounded-full bg-gradient-to-tr ${friend.gradient} flex items-center justify-center font-bold text-xs text-white">
+                        ${friend.initials}
+                    </div>
+                    <div class="font-bold text-xs text-white truncate w-full">${friend.name}</div>
+                    <div class="text-[10px] text-zinc-400">${friend.mutual}</div>
+                    <button onclick="toggleAddFriend(${friend.id})" class="mt-1 w-full py-1.5 rounded-xl text-[11px] font-semibold transition cursor-pointer ${friend.added ? 'bg-zinc-800 text-zinc-300' : 'bg-cyan-500/20 text-cyan-300 hover:bg-cyan-500/30'}">
+                        ${friend.added ? '✓ Request Sent' : '+ Add Friend'}
+                    </button>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderReels() {
+            const container = document.getElementById('reels-container');
+            container.innerHTML = '';
+
+            postsData.forEach(post => {
+                const slide = document.createElement('div');
+                slide.className = `reel-slide relative w-full bg-gradient-to-b ${post.gradient} flex flex-col justify-between p-5 select-none`;
+                slide.ondblclick = () => doubleTapLike(post.id, slide);
+
+                slide.innerHTML = `
+                    <div class="flex justify-between items-center z-10">
+                        <span class="px-3 py-1 rounded-full bg-black/40 backdrop-blur-md text-xs font-bold text-white">
+                            For You • Reel
+                        </span>
+                        <span class="text-xs text-white/80 bg-black/30 px-2.5 py-1 rounded-full">Double-tap ❤️</span>
+                    </div>
+
+                    <div class="my-auto flex flex-col items-center text-center z-10 pointer-events-none">
+                        <div class="text-8xl mb-4 animate-float drop-shadow-2xl">${post.emoji}</div>
+                        <p class="text-white/90 font-bold text-base max-w-xs drop-shadow">
+                            Swipe up for next reel ↑
+                        </p>
+                    </div>
+
+                    <div class="heart-overlay pointer-events-none absolute inset-0 flex items-center justify-center z-20"></div>
+
+                    <div class="flex items-end justify-between gap-3 z-10">
+                        <div class="space-y-2 max-w-[75%]">
+                            <div class="flex items-center gap-2">
+                                <div class="w-9 h-9 rounded-full bg-black/50 border border-white/40 flex items-center justify-center font-bold text-xs text-white">
+                                    ${post.avatar}
+                                </div>
+                                <span class="font-bold text-sm text-white drop-shadow">${post.user}</span>
+                                <button onclick="showToast('Following ${post.user}!')" class="px-2.5 py-0.5 rounded-full border border-white/70 text-[11px] font-semibold text-white hover:bg-white hover:text-black transition cursor-pointer">
+                                    Follow
+                                </button>
+                            </div>
+                            <p class="text-xs text-white/95 leading-snug drop-shadow">
+                                ${escapeHTML(post.caption)}
+                            </p>
+                            <div class="flex items-center gap-2 text-[11px] text-white/85 bg-black/35 px-3 py-1 rounded-full w-fit">
+                                <span>🎵</span>
+                                <span class="truncate max-w-[180px]">${post.music}</span>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col items-center gap-4">
+                            <button onclick="toggleLike(${post.id})" class="flex flex-col items-center gap-1 cursor-pointer">
+                                <div class="w-11 h-11 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-xl">
+                                    ${post.liked ? '❤️' : '🤍'}
+                                </div>
+                                <span class="text-[11px] font-bold text-white drop-shadow">${formatNumber(post.likes)}</span>
+                            </button>
+
+                            <button onclick="openComments(${post.id})" class="flex flex-col items-center gap-1 cursor-pointer">
+                                <div class="w-11 h-11 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-xl">
+                                    💬
+                                </div>
+                                <span class="text-[11px] font-bold text-white drop-shadow">${post.comments.length}</span>
+                            </button>
+
+                            <button onclick="sharePost(${post.id})" class="flex flex-col items-center gap-1 cursor-pointer">
+                                <div class="w-11 h-11 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-xl">
+                                    ↪️
+                                </div>
+                                <span class="text-[11px] font-bold text-white drop-shadow">${post.shares}</span>
+                            </button>
+
+                            <div class="w-10 h-10 rounded-full bg-zinc-900 border-2 border-zinc-600 flex items-center justify-center text-xs animate-disc shadow-lg">
+                                💿
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(slide);
+            });
+        }
+
+        function renderProfile() {
+            const myPosts = postsData.filter(p => p.isMine);
+            document.getElementById('profile-posts-count').textContent = myPosts.length;
+            
+            const totalLikes = myPosts.reduce((sum, p) => sum + p.likes, 400);
+            document.getElementById('profile-likes-count').textContent = formatNumber(totalLikes);
+
+            const grid = document.getElementById('profile-posts-grid');
+            grid.innerHTML = '';
+            myPosts.forEach(post => {
+                const item = document.createElement('div');
+                item.onclick = () => switchTab(post.type === 'reel' ? 'reels' : 'feed');
+                item.className = `h-36 rounded-2xl bg-gradient-to-br ${post.gradient} p-3 flex flex-col justify-between cursor-pointer border border-white/10`;
+                item.innerHTML = `
+                    <span class="text-2xl">${post.emoji}</span>
+                    <p class="text-[11px] text-white font-medium line-clamp-2">${escapeHTML(post.caption)}</p>
+                    <span class="text-[10px] text-white/80 font-bold">❤️ ${formatNumber(post.likes)}</span>
+                `;
+                grid.appendChild(item);
+            });
+        }
+
+        /**
+         * ==========================================
+         * INTERACTIONS: LIKES, COMMENTS, POSTING
+         * ==========================================
+         */
+        function toggleLike(postId) {
+            const post = postsData.find(p => p.id === postId);
+            if (!post) return;
+            post.liked = !post.liked;
+            post.reaction = post.liked ? '👍' : null;
+            post.likes += post.liked ? 1 : -1;
+            renderFeed();
+            renderReels();
+        }
+
+        function setReaction(postId, emoji) {
+            const post = postsData.find(p => p.id === postId);
+            if (!post) return;
+            if (!post.liked) {
+                post.liked = true;
+                post.likes += 1;
+            }
+            post.reaction = emoji;
+            renderFeed();
+            renderReels();
+            showToast(`Reacted with ${emoji}`);
+        }
+
+        function toggleAddFriend(friendId) {
+            const friend = friendSuggestionsData.find(f => f.id === friendId);
+            if (!friend) return;
+            friend.added = !friend.added;
+            renderFriendSuggestions();
+            showToast(friend.added ? `Friend request sent to ${friend.name}!` : 'Request canceled');
+        }
+
+        function submitInlineComment(postId, inputEl) {
+            const text = inputEl.value.trim();
+            if (!text) return;
+            const post = postsData.find(p => p.id === postId);
+            if (post) {
+                post.comments.push({ user: "CreatorVibes", text });
+                inputEl.value = '';
+                renderFeed();
+                renderReels();
+                showToast('Comment posted!');
+            }
+        }
+
+        function openFeelingPost() {
+            openCreateModal('post');
+            const input = document.getElementById('post-caption-input');
+            input.value = "Feeling excited about building new projects today! ✨ ";
+            input.focus();
+        }
+
+        function doubleTapLike(postId, containerEl) {
+            const post = postsData.find(p => p.id === postId);
+            if (post && !post.liked) {
+                post.liked = true;
+                post.likes += 1;
+                renderFeed();
+                renderReels();
+            }
+            const overlay = containerEl.querySelector('.heart-overlay');
+            if (overlay) {
+                overlay.innerHTML = `<span class="text-7xl heart-burst drop-shadow-2xl">❤️</span>`;
+                setTimeout(() => { overlay.innerHTML = ''; }, 850);
+            }
+        }
+
+        function sharePost(postId) {
+            const post = postsData.find(p => p.id === postId);
+            if (post) {
+                post.shares += 1;
+                renderFeed();
+                renderReels();
+                showToast('Post link copied & shared! 🔗');
+            }
+        }
+
+        function openComments(postId) {
+            activeCommentPostId = postId;
+            const post = postsData.find(p => p.id === postId);
+            if (!post) return;
+
+            document.getElementById('comments-count-header').textContent = `${post.comments.length} Comments`;
+            const list = document.getElementById('comments-list');
+            list.innerHTML = '';
+
+            if (post.comments.length === 0) {
+                list.innerHTML = `<p class="text-center text-xs text-zinc-500 py-8">No comments yet. Start the conversation!</p>`;
+            } else {
+                post.comments.forEach(c => {
+                    const row = document.createElement('div');
+                    row.className = "flex items-start gap-2.5";
+                    row.innerHTML = `
+                        <div class="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center text-xs font-bold text-cyan-400 flex-shrink-0">
+                            ${c.user.slice(0, 2).toUpperCase()}
+                        </div>
+                        <div class="bg-zinc-800/80 rounded-2xl px-3.5 py-2 text-xs">
+                            <span class="font-bold text-white block mb-0.5">${escapeHTML(c.user)}</span>
+                            <p class="text-zinc-300">${escapeHTML(c.text)}</p>
+                        </div>
+                    `;
+                    list.appendChild(row);
+                });
+            }
+
+            document.getElementById('comments-modal').classList.remove('hidden');
+        }
+
+        function closeComments() {
+            document.getElementById('comments-modal').classList.add('hidden');
+            activeCommentPostId = null;
+        }
+
+        function submitComment() {
+            const input = document.getElementById('new-comment-input');
+            const text = input.value.trim();
+            if (!text || !activeCommentPostId) return;
+
+            const post = postsData.find(p => p.id === activeCommentPostId);
+            if (post) {
+                post.comments.push({ user: "CreatorVibes", text });
+                input.value = '';
+                openComments(activeCommentPostId);
+                renderFeed();
+                renderReels();
+            }
+        }
+
+        function openCreateModal(defaultType) {
+            setComposerType(defaultType === 'reel' ? 'reel' : 'post');
+            document.getElementById('create-modal').classList.remove('hidden');
+        }
+
+        function closeCreateModal() {
+            document.getElementById('create-modal').classList.add('hidden');
+        }
+
+        function setComposerType(type) {
+            composerType = type;
+            document.getElementById('type-post-btn').className = type === 'post'
+                ? "py-2 rounded-lg bg-zinc-700 text-white cursor-pointer"
+                : "py-2 rounded-lg text-zinc-400 cursor-pointer";
+            document.getElementById('type-reel-btn').className = type === 'reel'
+                ? "py-2 rounded-lg bg-pink-600 text-white cursor-pointer"
+                : "py-2 rounded-lg text-zinc-400 cursor-pointer";
+        }
+
+        function selectTheme(idx) {
+            selectedThemeIdx = idx;
+            document.querySelectorAll('.theme-opt').forEach((btn, i) => {
+                btn.classList.toggle('ring-2', i === idx);
+                btn.classList.toggle('ring-white', i === idx);
+            });
+        }
+
+        function publishPost() {
+            const captionInput = document.getElementById('post-caption-input');
+            const caption = captionInput.value.trim();
+            if (!caption) {
+                showToast('Please write a caption first!');
+                return;
+            }
+
+            const emojis = ["🔥", "✨", "🚀", "🎉", "💫"];
+            const newPost = {
+                id: Date.now(),
+                user: "CreatorVibes",
+                handle: "@creatorvibes",
+                avatar: "ME",
+                time: "Just now",
+                privacy: "🌐 Public",
+                type: composerType,
+                caption: caption,
+                music: "Original Audio - CreatorVibes",
+                gradient: gradients[selectedThemeIdx],
+                emoji: emojis[Math.floor(Math.random() * emojis.length)],
+                likes: 1,
+                liked: true,
+                shares: 0,
+                isMine: true,
+                pinned: false,
+                comments: []
+            };
+
+            postsData.unshift(newPost);
+            captionInput.value = '';
+            closeCreateModal();
+            renderFeed();
+            renderReels();
+            switchTab(composerType === 'reel' ? 'reels' : 'feed');
+            showToast('Published to VibeStream! 🎉');
+        }
+
+        function openStoryModal(idx) {
+            const story = storiesData[idx];
+            if (!story) return;
+            const card = document.getElementById('story-card-content');
+            card.className = `w-full max-w-md h-[80vh] rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden shadow-2xl bg-gradient-to-br ${story.gradient}`;
+            document.getElementById('story-avatar').textContent = story.initials;
+            document.getElementById('story-username').textContent = story.name;
+            document.getElementById('story-emoji').textContent = story.emoji;
+            document.getElementById('story-text').textContent = story.text;
+            document.getElementById('story-modal').classList.remove('hidden');
+        }
+
+        function closeStoryModal() {
+            document.getElementById('story-modal').classList.add('hidden');
+        }
+
+        function formatNumber(num) {
+            return num >= 1000 ? (num / 1000).toFixed(1) + 'K' : num;
+        }
+
+        function escapeHTML(str) {
+            return str.replace(/[&<>"']/g, tag => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[tag]));
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-banner');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2400);
+        }
+
+        /**
+         * ==========================================
+         * OWNER / ADMIN PASSWORD & CONTROL PANEL
+         * ==========================================
+         */
+        let adminPin = localStorage.getItem('vibestream_owner_pin') || '1234';
+        let adminUnlocked = false;
+
+        function openAdminGate() {
+            if (adminUnlocked) {
+                openAdminDashboard();
+                return;
+            }
+            document.getElementById('admin-pin-input').value = '';
+            document.getElementById('admin-login-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('admin-pin-input').focus(), 100);
+        }
+
+        function closeAdminLogin() {
+            document.getElementById('admin-login-modal').classList.add('hidden');
+        }
+
+        function verifyAdminPin() {
+            const entered = document.getElementById('admin-pin-input').value.trim();
+            if (entered === adminPin) {
+                adminUnlocked = true;
+                closeAdminLogin();
+                openAdminDashboard();
+                showToast('Welcome back, Owner! 🛡️');
+            } else {
+                showToast('Incorrect PIN! Try 1234');
+                document.getElementById('admin-pin-input').value = '';
+            }
+        }
+
+        function openAdminDashboard() {
+            renderAdminDashboard();
+            document.getElementById('admin-dashboard-modal').classList.remove('hidden');
+        }
+
+        function closeAdminDashboard() {
+            document.getElementById('admin-dashboard-modal').classList.add('hidden');
+        }
+
+        function renderAdminDashboard() {
+            document.getElementById('admin-stat-posts').textContent = postsData.length;
+            const totalLikes = postsData.reduce((sum, p) => sum + p.likes, 0);
+            const totalComments = postsData.reduce((sum, p) => sum + p.comments.length, 0);
+            document.getElementById('admin-stat-likes').textContent = formatNumber(totalLikes);
+            document.getElementById('admin-stat-comments').textContent = totalComments;
+
+            const list = document.getElementById('admin-posts-list');
+            list.innerHTML = '';
+
+            postsData.forEach(post => {
+                const row = document.createElement('div');
+                row.className = "bg-zinc-800/80 border border-zinc-700/60 rounded-2xl p-3 flex items-center justify-between gap-2";
+                row.innerHTML = `
+                    <div class="min-w-0 flex-grow">
+                        <div class="flex items-center gap-1.5">
+                            <span class="font-bold text-xs text-white truncate">${escapeHTML(post.user)}</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-700 text-zinc-300 uppercase">${post.type}</span>
+                        </div>
+                        <p class="text-[11px] text-zinc-400 truncate mt-0.5">${escapeHTML(post.caption)}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <button onclick="adminTogglePinPost(${post.id})" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold cursor-pointer ${post.pinned ? 'bg-amber-500 text-zinc-950' : 'bg-zinc-700 text-zinc-200 hover:bg-zinc-600'}">
+                            ${post.pinned ? 'Pinned' : 'Pin'}
+                        </button>
+                        <button onclick="adminDeletePost(${post.id})" class="px-2.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white text-[11px] font-semibold transition cursor-pointer">
+                            Delete
+                        </button>
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function adminTogglePinPost(postId) {
+            const idx = postsData.findIndex(p => p.id === postId);
+            if (idx === -1) return;
+            postsData[idx].pinned = !postsData[idx].pinned;
+            if (postsData[idx].pinned) {
+                const [pinnedPost] = postsData.splice(idx, 1);
+                postsData.unshift(pinnedPost);
+            }
+            renderAdminDashboard();
+            renderFeed();
+            renderReels();
+            showToast(postsData[0].pinned ? 'Post pinned to top of feed! 📌' : 'Post unpinned');
+        }
+
+        function adminDeletePost(postId) {
+            postsData = postsData.filter(p => p.id !== postId);
+            renderAdminDashboard();
+            renderFeed();
+            renderReels();
+            showToast('Post permanently removed by Owner.');
+        }
+
+        function publishAdminBanner() {
+            const input = document.getElementById('admin-banner-input');
+            const msg = input.value.trim();
+            if (!msg) return;
+            document.getElementById('global-announcement-text').textContent = `📢 ${msg}`;
+            document.getElementById('global-announcement-bar').classList.remove('hidden');
+            input.value = '';
+            showToast('Announcement banner is now live!');
+        }
+
+        function updateAdminPin() {
+            const input = document.getElementById('new-admin-pin-input');
+            const newPin = input.value.trim();
+            if (newPin.length < 4) {
+                showToast('Please enter at least 4 characters.');
+                return;
+            }
+            adminPin = newPin;
+            localStorage.setItem('vibestream_owner_pin', newPin);
+            input.value = '';
+            showToast('Owner PIN updated successfully! 🔑');
+        }
+
+        // Initialize App
+        window.onload = function () {
+            renderStories();
+            renderFriendSuggestions();
+            renderFeed();
+            renderReels();
+        };
+    </script>
+</body>
+</html>
